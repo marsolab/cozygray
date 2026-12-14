@@ -21,7 +21,7 @@ for (const [mode, palette] of Object.entries(palettes)) {
   for (const platform of platforms) {
     const file = buildTheme(platform.format || 'palette', mode);
     assert.ok(file.content.length > 50, `${platform.name}: missing theme content`);
-    assert.ok(installSteps(platform, mode).length > 0, `${platform.name}: missing instructions`);
+    assert.ok(installSteps(platform).length > 0, `${platform.name}: missing instructions`);
     if (file.filename.endsWith('.json')) JSON.parse(file.content);
     if (!platform.format) assert.match(file.content, /native port not yet implemented/);
     if (platform.format === 'ghostty' || platform.format === 'rex')
@@ -201,7 +201,7 @@ for (const [mode, palette] of Object.entries(palettes)) {
         assert.match(color, /^#[0-9a-fA-F]{6}$/);
       }
       assert.notEqual(theme.semanticColors.diffAdded, theme.semanticColors.diffRemoved);
-      assert.match(installSteps(platform, mode).join('\n'), /not a Codex CLI theme/);
+      assert.match(installSteps(platform).join('\n'), /not a Codex CLI theme/);
     }
   }
 }

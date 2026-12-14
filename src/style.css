@@ -263,7 +263,7 @@ h3 {
   scroll-margin-top: 20px;
 }
 .preview-stage {
-  padding: 30px 40px 0;
+  padding: 30px 40px 40px;
   background: var(--stage) url(/assets/preview-brushwork.webp) center/cover no-repeat;
   border-radius: 10px;
 }
@@ -626,8 +626,7 @@ h3 {
   flex: 1;
   min-height: 450px;
 }
-.terminal-full pre,
-.terminal-mini pre {
+.terminal-full pre {
   margin: 0;
 }
 .terminal-full code {
@@ -813,49 +812,119 @@ h3 {
   margin-top: 27px;
   min-height: 20px;
 }
-.principles-section {
+.stage-caption a:hover {
+  text-decoration: underline;
+}
+.screenshots {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 150px;
-  padding-block: 155px;
+  grid-template-columns: 1fr 2fr;
+  gap: clamp(40px, 7vw, 110px);
+  padding-block: clamp(80px, 10vw, 150px);
 }
-.principle-heading {
-  align-self: start;
+.shot-options {
+  margin-top: 48px;
+  display: grid;
+  gap: 4px;
 }
-.principle-heading p {
-  margin-top: 26px;
+.shot-options button {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px 18px;
+  background: transparent;
+  border-radius: 8px;
+  font-size: 19px;
+  letter-spacing: -0.025em;
+}
+.shot-options button:hover {
+  background: var(--surface);
+}
+.shot-options button[aria-pressed='true'] {
+  background: var(--ink);
+  color: var(--bg);
+}
+.shot-options span {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 14px;
+  letter-spacing: 0;
+}
+.screenshots figure a > svg {
+  position: absolute;
+  bottom: 12px;
+  right: 12px;
+  color: var(--ink);
+  background: var(--bg);
+  padding: 7px;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  opacity: 0.8;
+}
+.screenshots figure a:hover > svg {
+  opacity: 1;
+}
+.screenshots figure a {
+  position: relative;
+  display: block;
+  cursor: zoom-in;
+  border-radius: 10px;
+  overflow: hidden;
+  box-shadow:
+    0 1px 3px #241d1414,
+    0 14px 34px #241d1412;
+}
+.screenshots img {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 41/24;
+}
+.screenshots figcaption {
+  margin-top: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 14px;
+}
+.screenshots figcaption span {
   color: var(--text-secondary);
 }
-.principle-list {
-  display: grid;
-  gap: 75px;
+.screenshots .text-link {
+  gap: 6px;
+  flex-shrink: 0;
 }
-.principle h3 {
-  margin-top: 25px;
+@media (max-width: 900px) {
+  .screenshots {
+    grid-template-columns: 1fr;
+    gap: 24px;
+  }
+  .shot-options {
+    margin-top: 28px;
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .shot-options button {
+    font-size: 16px;
+    padding: 12px;
+    justify-content: center;
+    gap: 12px;
+  }
 }
-.principle p {
-  margin-top: 15px;
-  color: var(--text-secondary);
-  max-width: 430px;
-}
-.mini-code {
-  color: var(--code-fg);
-  background: var(--code-bg);
-  padding: 30px;
-  border-radius: 5px;
-  min-height: 184px;
-  overflow: auto;
-}
-.mini-code pre {
-  margin: 0;
-}
-.mini-code code {
-  font-family: 'Geist Mono Variable', monospace;
-  font-size: 13px;
-  line-height: 1.85;
-}
-.terminal-mini {
-  min-height: 230px;
+@media (max-width: 600px) {
+  .shot-options button {
+    flex-direction: column;
+    gap: 4px;
+    padding: 10px 4px;
+  }
+  .shot-options span {
+    font-size: 12px;
+    gap: 4px;
+  }
+  .screenshots figcaption,
+  .screenshots .text-link {
+    font-size: 13px;
+  }
 }
 .platforms-section {
   padding-block: 105px 90px;
@@ -1011,9 +1080,6 @@ h3 {
   color: var(--ink);
   font-size: 14px;
   cursor: pointer;
-}
-.install-intro .mode-switch {
-  margin-top: 16px;
 }
 .install-panel {
   background: var(--surface);
@@ -1252,9 +1318,6 @@ details[open] .faq-plus:after {
   .material-section {
     gap: 65px;
   }
-  .principles-section {
-    gap: 80px;
-  }
   .install-section,
   .faq-section {
     gap: 75px;
@@ -1336,7 +1399,7 @@ details[open] .faq-plus:after {
     display: none;
   }
   .preview-stage {
-    padding: 18px 18px 0;
+    padding: 18px;
     border-radius: 7px;
   }
   .preview-toolbar {
@@ -1461,9 +1524,6 @@ details[open] .faq-plus:after {
     height: 56px;
     font-size: 13px;
   }
-  .stage-caption > span:last-child {
-    display: none;
-  }
   .platform-strip {
     font-size: 13px;
     padding: 23px 0 0;
@@ -1535,36 +1595,6 @@ details[open] .faq-plus:after {
   .palette-note {
     font-size: 13px;
     margin-top: 25px;
-  }
-  .principles-section {
-    padding-block: 100px;
-    grid-template-columns: 1fr;
-    gap: 40px;
-  }
-  .principle-list {
-    gap: 45px;
-  }
-  .principle-heading p {
-    font-size: 15px;
-    margin-top: 22px;
-  }
-  .principle h3 {
-    font-size: 23px;
-    margin-top: 21px;
-  }
-  .principle p {
-    font-size: 15px;
-    max-width: 490px;
-  }
-  .mini-code {
-    padding: 25px;
-    min-height: 180px;
-  }
-  .mini-code code {
-    font-size: 13px;
-  }
-  .terminal-mini {
-    min-height: 210px;
   }
   .platforms-section {
     padding: 75px 0 60px;
@@ -1640,9 +1670,6 @@ details[open] .faq-plus:after {
   }
   .select-wrap {
     max-width: none;
-  }
-  .install-intro .mode-switch {
-    margin-top: 15px;
   }
   .install-panel {
     padding: 24px;
@@ -1807,17 +1834,12 @@ details[open] .faq-plus:after {
     opacity: 1 !important;
     transform: none !important;
   }
-  .principle-heading {
-    position: static !important;
-  }
 }
 
 /* Reading scale: compact interface fragments keep their native proportions. */
 .hero-copy p,
 .material-copy p,
 .section-heading p,
-.principle-heading p,
-.principle p,
 .install-intro p,
 .faq-section > div > p,
 .faq-list details > p {
@@ -1850,9 +1872,6 @@ details[open] .faq-plus:after {
 }
 .code-minimap pre {
   font-size: 3px;
-}
-.mini-code code {
-  font-size: 13px;
 }
 @media (max-width: 760px) {
   .hero h1 {
@@ -2060,10 +2079,55 @@ details[open] .faq-plus:after {
   color: var(--bg);
 }
 
-.stage-caption > span {
-  padding: 6px 9px;
-  background: var(--bg);
-  border-radius: 4px;
+.stage-caption button {
+  display: inline-flex;
+  gap: 7px;
+  align-items: center;
+  background: none;
+  color: var(--ink);
+  min-height: 44px;
+}
+.stage-caption button:hover {
+  text-decoration: underline;
+}
+.preview-stage.hero-capture {
+  padding: 3.5%;
+  background: var(--stage);
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+.hero-capture::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: url(/assets/preview-brushwork.webp) center/cover;
+  filter: grayscale(1);
+  opacity: 0.72;
+}
+.hero-capture a {
+  display: block;
+  overflow: hidden;
+  border-radius: clamp(5px, 1vw, 15px);
+  box-shadow:
+    0 3px 8px #17141040,
+    0 18px 45px -8px #17141066;
+  cursor: zoom-in;
+}
+.hero-capture img {
+  width: 100%;
+  height: auto;
+}
+@media (max-width: 600px) {
+  .hero-capture img {
+    width: 136%;
+    max-width: none;
+    margin-left: -22%;
+  }
+  .stage-caption {
+    font-size: 12px;
+  }
 }
 
 /* Agent handoff keeps the supplied mascot and the site's solid neutral surfaces. */

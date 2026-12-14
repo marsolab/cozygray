@@ -21,10 +21,11 @@ import {
   Sun,
   Terminal,
   X,
+  ZoomIn,
 } from 'lucide-react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { buildTheme, installSteps, palettes, platforms } from './theme';
+import { themePackage, installSteps, palettes, platforms } from './theme';
 import type { Mode, Platform } from './theme';
 import { Button } from '@/components/ui/button';
 import { AskAI } from '@/components/ui/ask-ai';
@@ -313,16 +314,97 @@ const swatches = [
   ['muted', 'Pebble', 'Slate'],
   ['error', 'Clay', 'Earth'],
 ] as const;
+const screenshots = [
+  {
+    app: 'Zed',
+    mode: 'dark',
+    caption: 'Editing TypeScript',
+    alt: 'Coral keywords and amber strings in palette.ts',
+  },
+  {
+    app: 'Rex',
+    mode: 'dark',
+    caption: 'Reviewing a Git diff',
+    alt: 'A Git diff with amber additions and red deletions',
+  },
+  {
+    app: 'Ghostty',
+    mode: 'light',
+    caption: 'Running Bun tests',
+    alt: 'Five passing tests on a light stone background',
+  },
+] as const;
+
+function Screenshots({ onInstall }: { onInstall: (platform: Platform) => void }) {
+  const [shot, setShot] = useState<(typeof screenshots)[number]>(screenshots[0]);
+  const platform = platforms.find((item) => item.name === shot.app);
+  const src = `/screenshots/${shot.app.toLowerCase()}.webp`;
+  return (
+    <section
+      className="screenshots wrap reveal"
+      id="screenshots"
+      aria-labelledby="screenshots-title"
+    >
+      <div>
+        <h2 id="screenshots-title">In your tools.</h2>
+        <fieldset className="shot-options" aria-label="App screenshots">
+          {screenshots.map((item) => (
+            <button
+              key={item.app}
+              type="button"
+              aria-pressed={item === shot}
+              onClick={() => setShot(item)}
+            >
+              {item.app}
+              <span>
+                {item.mode === 'dark' ? <Moon size={15} /> : <Sun size={15} />}
+                {item.mode === 'dark' ? 'Dark' : 'Light'}
+              </span>
+            </button>
+          ))}
+        </fieldset>
+      </div>
+      <figure>
+        <a
+          href={src}
+          target="_blank"
+          rel="noreferrer"
+          aria-label={`Open full-size ${shot.app} screenshot in a new tab`}
+        >
+          <img
+            src={src}
+            loading="lazy"
+            width="1640"
+            height="960"
+            alt={`${shot.app} on macOS with Cozy Gray ${shot.mode}. ${shot.alt}.`}
+          />
+          <ZoomIn aria-hidden="true" size={18} />
+        </a>
+        <figcaption aria-live="polite">
+          <span>
+            {shot.caption} in {shot.app}
+          </span>
+          {platform && (
+            <button className="text-link" type="button" onClick={() => onInstall(platform)}>
+              Install for {shot.app} <ArrowUpRight size={16} />
+            </button>
+          )}
+        </figcaption>
+      </figure>
+    </section>
+  );
+}
+
 function App() {
   const [mode, setMode] = useState<Mode>('dark');
   const [siteDark, setSiteDark] = useState(false);
   const [language, setLanguage] = useState<Language>('TypeScript');
+  const [interactive, setInteractive] = useState(false);
   const [view, setView] = useState('Editor');
   const [menu, setMenu] = useState(false);
   const [filter, setFilter] = useState('All');
   const [search, setSearch] = useState('');
   const [selected, setSelected] = useState<Platform>(platforms[0]);
-  const [downloaded, setDownloaded] = useState(false);
   const { copied, copy } = useCopy();
   const root = useRef<HTMLDivElement>(null);
   const [storageReady, setStorageReady] = useState(false);
@@ -338,8 +420,7 @@ function App() {
         localStorage.setItem('cozy-gray-appearance', mode);
       } catch {}
     }
-    setDownloaded(false);
-  }, [mode, selected, storageReady]);
+  }, [mode, storageReady]);
   useEffect(() => {
     const mm = gsap.matchMedia();
     const ctx = gsap.context(() => {
@@ -375,28 +456,6 @@ function App() {
           },
         });
       });
-      mm.add('(min-width: 1000px) and (prefers-reduced-motion: no-preference)', () => {
-        ScrollTrigger.create({
-          trigger: '.principle-heading',
-          start: 'top 145px',
-          endTrigger: '.principle-list',
-          end: 'bottom 75%',
-          pin: true,
-          pinSpacing: false,
-        });
-        gsap.utils.toArray<HTMLElement>('.principle').forEach((el, i) => {
-          if (i)
-            gsap.fromTo(
-              el,
-              { y: 32 },
-              {
-                y: 0,
-                ease: 'none',
-                scrollTrigger: { trigger: el, start: 'top 90%', end: 'top 55%', scrub: 1 },
-              },
-            );
-        });
-      });
     }, root);
     return () => {
       mm.revert();
@@ -404,7 +463,7 @@ function App() {
     };
   }, []);
   const p = palettes[mode];
-  const file = buildTheme(selected.format || 'palette', mode);
+  const bundle = themePackage(selected.format);
   const visible = platforms.filter(
     (item) =>
       (filter === 'All' || item.group === filter) &&
@@ -412,11 +471,11 @@ function App() {
   );
   const agentProps = {
     container: root.current,
-    prompt: agentInstallPrompt(selected, mode),
+    prompt: agentInstallPrompt(selected),
     label: selected.format ? 'Ask an agent to install' : 'Ask about this port',
-    title: `${selected.name} · Cozy Gray ${mode === 'dark' ? 'Dark' : 'Light'}`,
+    title: `${selected.name} · Cozy Gray Light & Dark`,
     description: selected.format
-      ? 'Copy the prompt for your coding agent, or open an assistant for guided setup. The prompt includes your theme file and installation steps.'
+      ? 'Copy the prompt for your coding agent, or open an assistant for guided setup. The prompt includes both appearances and installation steps.'
       : 'This native port is planned. Ask an assistant to explore the palette and what a compatible port would need.',
     size: 'compact' as const,
     align: 'start' as const,
@@ -429,15 +488,6 @@ function App() {
         : 'smooth',
       block: 'start',
     });
-  }
-  function download() {
-    const url = URL.createObjectURL(new Blob([file.content], { type: 'application/octet-stream' }));
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = file.filename;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-    setDownloaded(true);
   }
   return (
     <div ref={root} className={`site ${siteDark ? 'site-dark' : ''}`}>
@@ -516,25 +566,48 @@ function App() {
           id="preview"
           aria-label="Interactive theme preview"
         >
-          <div className="preview-stage">
-            <div className="preview-toolbar">
-              <span>
-                <span className={`appearance-dot ${mode}`} />
-                {mode === 'dark' ? 'When the day winds down.' : 'Let a little daylight in.'}
-              </span>
-              <ModeSwitch mode={mode} setMode={setMode} />
-            </div>
-            <Editor
-              mode={mode}
-              language={language}
-              setLanguage={setLanguage}
-              view={view}
-              setView={setView}
-            />
-            <div className="stage-caption">
-              <span>Illustrative code and terminal examples.</span>
-              <span>Built around warm gray.</span>
-            </div>
+          <div className={cn('preview-stage', !interactive && 'hero-capture')}>
+            {interactive ? (
+              <>
+                {' '}
+                <div className="preview-toolbar">
+                  <span>
+                    <span className={`appearance-dot ${mode}`} />
+                    {mode === 'dark' ? 'When the day winds down.' : 'Let a little daylight in.'}
+                  </span>
+                  <ModeSwitch mode={mode} setMode={setMode} />
+                </div>
+                <Editor
+                  mode={mode}
+                  language={language}
+                  setLanguage={setLanguage}
+                  view={view}
+                  setView={setView}
+                />
+              </>
+            ) : (
+              <a
+                href="/screenshots/zed-hero.webp"
+                target="_blank"
+                rel="noreferrer"
+                aria-label="Open full-size Zed screenshot in a new tab"
+              >
+                <img
+                  src="/screenshots/zed-hero.webp"
+                  width="3024"
+                  height="1658"
+                  fetchPriority="high"
+                  alt="Cozy Gray Dark in Zed on macOS, editing a TypeScript color palette"
+                />
+              </a>
+            )}
+          </div>
+          <div className="stage-caption">
+            <button type="button" onClick={() => setInteractive(!interactive)}>
+              <Code2 size={16} />
+              {interactive ? 'Back to Zed' : 'Try live preview'}
+            </button>
+            <a href="#screenshots">App screenshots ↓</a>
           </div>
           <div className="platform-strip">
             <span>For the tools you come home to</span>
@@ -549,7 +622,7 @@ function App() {
               </span>
               <span className="tool-zed">Zed</span>
               <span>Neovim</span>
-              <span>JetBrains</span>
+              <span>Rex</span>
               <a href="#platforms">
                 And more <ArrowRight size={14} />
               </a>
@@ -622,70 +695,7 @@ function App() {
             </p>
           </div>
         </section>
-        <section className="principles-section wrap">
-          <div className="principle-heading reveal">
-            <h2>
-              Made for
-              <br />
-              the long run.
-            </h2>
-            <p>
-              Your code can be expressive.
-              <br />
-              Your theme can be quiet.
-            </p>
-          </div>
-          <div className="principle-list">
-            <article className="principle reveal">
-              <div className="mini-code theme-dark" data-ui>
-                <pre>
-                  <code>
-                    <span className="comment">// A softer place to start.</span>
-                    {'\n'}
-                    <span className="keyword">const</span> workspace = {'{'}
-                    {'\n'} background: <span className="string">'warm graphite'</span>,{'\n'}{' '}
-                    pureBlack: <span className="keyword">false</span>,{'\n'}
-                    {'}'};
-                  </code>
-                </pre>
-              </div>
-              <h3>Soft on the surface.</h3>
-              <p>
-                Graphite instead of pure black. Stone instead of bright white. A quieter starting
-                point, in either appearance.
-              </p>
-            </article>
-            <article className="principle reveal">
-              <div className="mini-code theme-light" data-ui>
-                <pre>
-                  <code>
-                    <span className="keyword">function</span>{' '}
-                    <span className="function">findYourFocus</span>() {'{'}
-                    {'\n'} <span className="keyword">return</span> {'{'}
-                    {'\n'} strings: <span className="string">'a little amber'</span>,{'\n'} noise:{' '}
-                    <span className="keyword">0</span>,{'\n'} {'}'};{'\n'}
-                    {'}'}
-                  </code>
-                </pre>
-              </div>
-              <h3>Color with a purpose.</h3>
-              <p>
-                Amber, coral, and rose make syntax brighter and easier to distinguish against quiet
-                gray surfaces.
-              </p>
-            </article>
-            <article className="principle reveal">
-              <div className="mini-code terminal-mini theme-dark" data-ui>
-                <TerminalContent />
-              </div>
-              <h3>One palette. Your whole flow.</h3>
-              <p>
-                Carry the same familiar tones from your code to your command line, with a matching
-                light and dark palette.
-              </p>
-            </article>
-          </div>
-        </section>
+        <Screenshots onInstall={choosePlatform} />
         <section className="platforms-section" id="platforms">
           <div className="wrap">
             <div className="section-heading reveal">
@@ -789,10 +799,7 @@ function App() {
         <section className="install-section wrap" id="install">
           <div className="install-intro reveal">
             <h2>Settle in.</h2>
-            <p>
-              A small change to your setup.
-              <br />A different feeling every time you open it.
-            </p>
+            <p>One download includes both light and dark palettes.</p>
             <label htmlFor="platform-select">Choose your tool</label>
             <div className="select-wrap">
               <Select
@@ -827,15 +834,14 @@ function App() {
                 </SelectContent>
               </Select>
             </div>
-            <ModeSwitch mode={mode} setMode={setMode} />
           </div>
           <div className="install-panel reveal" data-ui>
             <div className="install-panel-heading">
               <span>{selected.name}</span>
-              <span>{selected.format ? 'Native theme file' : 'Palette reference'}</span>
+              <span>{selected.format ? 'Light & Dark' : 'Palette reference'}</span>
             </div>
             <ol>
-              {installSteps(selected, mode).map((step, i) => (
+              {installSteps(selected).map((step, i) => (
                 <li key={step}>
                   <span className="step-circle" aria-hidden="true">
                     {i + 1}
@@ -845,32 +851,28 @@ function App() {
               ))}
             </ol>
             <div className="install-actions">
-              <Button className="button primary" onClick={download}>
-                {downloaded ? <Check size={17} /> : <Download size={17} />}{' '}
-                {downloaded
-                  ? 'Download again'
-                  : selected.format
-                    ? 'Download theme'
-                    : 'Download palette'}
+              <Button className="button primary" asChild>
+                <a href={bundle.path} download={bundle.filename}>
+                  <Download size={17} /> {selected.format ? 'Download both' : 'Download palettes'}
+                </a>
               </Button>
               <AskAI {...agentProps} side="top" />
             </div>
-            <span className="download-file" aria-live="polite">
-              {downloaded ? 'Downloaded · ' : ''}
-              {file.filename}
-            </span>
-            <details className="file-source">
-              <summary>
-                View theme file <ChevronDown size={14} />
-              </summary>
-              <button className="copy-file" onClick={() => copy(file.content)}>
-                {copied === file.content ? <Check size={15} /> : <Copy size={15} />}{' '}
-                {copied === file.content ? 'Copied' : 'Copy file'}
-              </button>
-              <pre>
-                <code>{file.content}</code>
-              </pre>
-            </details>
+            <span className="download-file">{bundle.filename}</span>
+            {bundle.files.map((file) => (
+              <details className="file-source" key={bundle.path + file.filename}>
+                <summary>
+                  View {file.filename} <ChevronDown size={14} />
+                </summary>
+                <button className="copy-file" onClick={() => copy(file.content)}>
+                  {copied === file.content ? <Check size={15} /> : <Copy size={15} />}
+                  {copied === file.content ? 'Copied' : 'Copy file'}
+                </button>
+                <pre>
+                  <code>{file.content}</code>
+                </pre>
+              </details>
+            ))}
           </div>
         </section>
         <section className="faq-section wrap">
@@ -890,7 +892,7 @@ function App() {
               ],
               [
                 'Is the theme free?',
-                'The theme files on this page are free to download. Choose your tool, pick an appearance, and save the file. No account or email address is needed.',
+                'The theme files on this page are free to download. Choose your tool to download both appearances together. No account or email address is needed.',
               ],
               [
                 'Does it reduce blue light?',
@@ -902,7 +904,7 @@ function App() {
               ],
               [
                 'Can I make it my own?',
-                'Yes. The downloads are plain-text configuration files. Open one in your editor to adjust a background, syntax color, or accent to suit your workspace. Keep a copy of your previous settings before applying changes.',
+                'Yes. The theme files are plain text. Extract the ZIP first if your app uses separate files. Open one in your editor to adjust a background, syntax color, or accent to suit your workspace. Keep a copy of your previous settings before applying changes.',
               ],
             ].map(([question, answer]) => (
               <details key={question} name="faq">

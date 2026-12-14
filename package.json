@@ -40,6 +40,7 @@
     "@astrojs/compiler-rs": "^0.5.2",
     "@types/react": "^19.1.0",
     "@types/react-dom": "^19.1.0",
+    "fflate": "^0.8.4",
     "oxfmt": "^0.76.0",
     "oxlint": "^1.91.0",
     "oxlint-tsgolint": "^7.0.2005",
