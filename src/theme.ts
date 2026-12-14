@@ -877,113 +877,149 @@ opacity = 1.0
   return { content, filename: `cozy-gray-${mode}${extension ? '.' + extension : ''}`, name };
 }
 
-export function installSteps(platform: Platform, mode: Mode) {
-  const f = platform.format;
-  const n = `cozy-gray-${mode}`;
+export function themePackage(format = 'palette') {
+  const light = buildTheme(format, 'light');
+  const dark = buildTheme(format, 'dark');
+  const files: { filename: string; content: string }[] = [light, dark];
+  function single(filename: string, content: string) {
+    return { filename, path: `/downloads/${format}/${filename}`, files: [{ filename, content }] };
+  }
+  if (format === 'zed' || format === 'gitcomet') {
+    const family = JSON.parse(light.content);
+    family.name = 'Cozy Gray';
+    family.author = 'Marsolab';
+    family.themes.push(...JSON.parse(dark.content).themes);
+    return single('cozy-gray.json', JSON.stringify(family, null, 2) + '\n');
+  }
+  if (format === 'opencode') return single('cozy-gray.json', light.content);
+  if (format === 'obsidian') return single('cozy-gray.css', light.content + '\n\n' + dark.content);
+  if (format === 'palette')
+    return single('cozy-gray-palette.json', JSON.stringify(palettes, null, 2));
+  if (format === 'vscode') {
+    const manifest = {
+      name: 'cozy-gray',
+      displayName: 'Cozy Gray',
+      publisher: 'marsolab',
+      version: '0.1.0',
+      engines: { vscode: '^1.70.0' },
+      categories: ['Themes'],
+      contributes: {
+        themes: [light, dark].map((file) => ({
+          label: file.name,
+          uiTheme: file === light ? 'vs' : 'vs-dark',
+          path: './' + file.filename,
+        })),
+      },
+    };
+    files.push({ filename: 'package.json', content: JSON.stringify(manifest, null, 2) });
+  }
+  const filename = `cozy-gray-${format}.zip`;
+  return { filename, path: `/downloads/${format}/${filename}`, files };
+}
+
+export function installSteps(platform: Platform) {
   const steps: Record<string, string[]> = {
     gitcomet: [
-      'In GitComet, go to Settings → Appearance → Open custom theme folder.',
-      `Save ${n}.json in that folder. To use both appearances, save both files there.`,
-      `Restart GitComet and select Cozy Gray ${mode === 'dark' ? 'Dark' : 'Light'} in Settings → Appearance.`,
-    ],
-    herdr: [
-      `Save the JSON file to ~/.config/herdr-app/themes/${n}.json.`,
-      `In Herdr, choose Cozy Gray ${mode === 'dark' ? 'Dark' : 'Light'} from the theme picker. Import both files to use both appearances.`,
-    ],
-    opencode: [
-      `Save either downloaded JSON file as ~/.config/opencode/themes/cozy-gray.json, then restart OpenCode. Both files contain the light and dark palettes.`,
-      `Run /themes and select cozy-gray. The theme includes both light and dark palettes; set its mode to system to follow your terminal appearance.`,
-    ],
-    codex: [
-      `Download the theme file and copy its entire contents, including the codex-theme-v1: prefix (or use View theme file → Copy file below).`,
-      `In the Codex desktop app, open Settings → Appearance. Save your current ${mode} theme with Copy theme, then choose Import in the ${mode === 'dark' ? 'Dark' : 'Light'} theme section. Paste the copied text and confirm Import theme.`,
-      `Select ${mode === 'dark' ? 'Dark' : 'Light'} appearance, or System to follow your OS. Import the other variant separately for automatic switching.`,
-      `This port customizes app colors and uses built-in Gruvbox syntax highlighting with default fonts. It is not a Codex CLI theme. To undo, import your saved theme string into the same section.`,
-    ],
-    vscode: [
-      `Download the JSON theme file below.`,
-      `Create a theme extension folder with a package.json declaring this file under contributes.themes. Copy that folder to ~/.vscode/extensions (or your editor’s extensions folder).`,
-      `Reload your editor, open “Preferences: Color Theme”, and choose Cozy Gray ${mode === 'dark' ? 'Dark' : 'Light'}.`,
-    ],
-    ghostty: [
-      `Save the file to ~/.config/ghostty/themes/${n}.`,
-      `Add theme = ${n} to your Ghostty configuration.`,
-      `Reload the configuration to apply your palette.`,
-    ],
-    rex: [
-      `Download ${n}, then in Rex open Settings → Themes → Import Theme and select the file. Rex assigns it to the matching light or dark appearance.`,
-      `Import both variants to use Cozy Gray in both appearances. Select another theme in Settings → Themes to restore your previous appearance.`,
-    ],
-    otty: [
-      `Download ${n}.ottytheme. In Otty, open Settings → Appearance → Themes → Import Theme and choose the Otty format, then select the downloaded file.`,
-      `Choose Cozy Gray ${mode === 'dark' ? 'Dark' : 'Light'} in the theme picker. To install manually, save the file to ~/.config/otty/themes/ on macOS/Linux or %APPDATA%\\otty\\themes\\ on Windows, then reopen the theme list (relaunch Otty if needed).`,
-      `For automatic switching, import both variants, set the main theme to Cozy Gray Light, enable “Use separated theme for dark mode”, and set Dark Theme to Cozy Gray Dark. With that option off, the main theme applies to both appearances.`,
+      'In Settings → Appearance, click Open custom theme folder and save cozy-gray.json there.',
+      'Restart GitComet. Both Cozy Gray themes appear in Settings → Appearance.',
     ],
     zed: [
-      `Save the JSON file to ~/.config/zed/themes/${n}.json.`,
-      `Open the theme selector and choose Cozy Gray ${mode === 'dark' ? 'Dark' : 'Light'}.`,
+      'Save cozy-gray.json in ~/.config/zed/themes/. Move older standalone Cozy Gray files out of this folder first.',
+      'Open the theme selector. Cozy Gray Light and Cozy Gray Dark are both available.',
     ],
-    neovim: [
-      `Save the Lua file to ~/.config/nvim/colors/${n}.lua.`,
-      `Run :colorscheme ${n}, then add that command to your configuration.`,
-    ],
-    vim: [
-      `Save the Vim file to ~/.vim/colors/${n}.vim.`,
-      `Run :colorscheme ${n}. Enable termguicolors for true-color support.`,
-    ],
-    helix: [
-      `Save to ~/.config/helix/themes/${n}.toml.`,
-      `Set theme = "${n}" in your Helix config.toml.`,
-    ],
-    alacritty: [
-      `Save the TOML file to your Alacritty configuration directory.`,
-      `Add its full path to the general.import array in alacritty.toml.`,
-    ],
-    wezterm: [
-      `Save to ~/.config/wezterm/colors/${n}.toml.`,
-      `Set config.color_scheme = 'Cozy Gray ${mode === 'dark' ? 'Dark' : 'Light'}' in wezterm.lua.`,
-    ],
-    iterm: [
-      `Open iTerm2 → Settings → Profiles → Colors.`,
-      `Choose Color Presets → Import, select the .itermcolors file, then choose the imported preset.`,
-    ],
-    windows: [
-      `Open Windows Terminal Settings → Open JSON file.`,
-      `Add the downloaded object to the schemes array. Set your profile’s colorScheme to “Cozy Gray ${mode === 'dark' ? 'Dark' : 'Light'}”.`,
-    ],
-    warp: [
-      `Save the YAML file to ~/.warp/themes/${n}.yaml.`,
-      `Open Warp Settings → Appearance → Themes and select Cozy Gray.`,
-    ],
-    tmux: [
-      `Save the .conf file in your tmux configuration directory.`,
-      `Add source-file /full/path/${n}.conf to ~/.tmux.conf, then reload tmux.`,
-    ],
-    zellij: [
-      `Save to ~/.config/zellij/themes/${n}.kdl.`,
-      `Set theme "${n}" in your Zellij configuration.`,
-    ],
-    starship: [
-      `Merge the downloaded TOML settings into ~/.config/starship.toml.`,
-      `Keep your existing prompt configuration; the palette and listed modules supply the new colors.`,
-    ],
-    zsh: [
-      `Save the file somewhere permanent.`,
-      `Add source /full/path/${n}.zsh to ~/.zshrc, then start a new shell.`,
-    ],
-    eza: [
-      `Save to ~/.config/eza/theme.yml.`,
-      `Run eza to use the color overrides. Merge with any existing theme instead of replacing it.`,
+    opencode: [
+      'Save the file as ~/.config/opencode/themes/cozy-gray.json and restart OpenCode.',
+      'Run /themes, select cozy-gray and use system mode to follow your terminal appearance.',
     ],
     obsidian: [
-      `Save to your vault’s .obsidian/snippets/${n}.css.`,
-      `Open Settings → Appearance → CSS snippets, refresh, and enable the snippet. Use the matching app appearance.`,
+      'Save cozy-gray.css in your vault’s .obsidian/snippets/ folder.',
+      'Refresh CSS snippets in Settings → Appearance and enable cozy-gray. The snippet follows the app appearance.',
+    ],
+    herdr: [
+      'Save both JSON files in ~/.config/herdr-app/themes/.',
+      'Open the theme picker to switch between the two Cozy Gray themes.',
+    ],
+    codex: [
+      'In Codex Desktop → Settings → Appearance, back up both current themes with Copy theme.',
+      'For each section, choose Import and paste the matching .codex-theme file’s full contents, including the codex-theme-v1: prefix. Confirm both imports.',
+      'Select System to follow your OS. This uses Gruvbox syntax highlighting and default fonts. It is not a Codex CLI theme.',
+    ],
+    vscode: [
+      'Put package.json and both theme files together in a folder named marsolab.cozy-gray-0.1.0 inside your editor’s extensions directory (~/.vscode/extensions for VS Code).',
+      'Reload the editor. Open Preferences: Color Theme to find both Cozy Gray themes.',
+    ],
+    ghostty: [
+      'Copy cozy-gray-light and cozy-gray-dark into ~/.config/ghostty/themes/.',
+      'Set theme = light:cozy-gray-light,dark:cozy-gray-dark in your Ghostty config and restart Ghostty to follow your system appearance.',
+    ],
+    rex: [
+      'In Settings → Themes, use Import Theme once for each file.',
+      'Rex assigns each palette to its matching appearance. Select another theme here to undo.',
+    ],
+    otty: [
+      'In Settings → Appearance → Themes → Import Theme, choose Otty and import each .ottytheme file.',
+      'Set Cozy Gray Light as the main theme, enable Use separated theme for dark mode and set Dark Theme to Cozy Gray Dark.',
+    ],
+    neovim: [
+      'Copy both Lua files into ~/.config/nvim/colors/.',
+      'Activate either installed theme with :colorscheme cozy-gray-light or :colorscheme cozy-gray-dark.',
+    ],
+    vim: [
+      'Copy both .vim files into ~/.vim/colors/.',
+      'Enable termguicolors and switch with :colorscheme cozy-gray-light or :colorscheme cozy-gray-dark.',
+    ],
+    helix: [
+      'Copy both TOML files into ~/.config/helix/themes/.',
+      'Set theme in config.toml to "cozy-gray-light" or "cozy-gray-dark".',
+    ],
+    alacritty: [
+      'Keep both TOML files in your Alacritty configuration directory.',
+      'Add one file path to general.import in alacritty.toml. Swap paths to switch palettes.',
+    ],
+    wezterm: [
+      'Save both TOML files in ~/.config/wezterm/colors/.',
+      'Set config.color_scheme in wezterm.lua to "Cozy Gray Light" or "Cozy Gray Dark".',
+    ],
+    iterm: [
+      'In Settings → Profiles → Colors, use Color Presets → Import for both .itermcolors files.',
+      'Switch between the imported presets from Color Presets.',
+    ],
+    windows: [
+      'In Windows Terminal Settings, open the JSON file.',
+      'Add both downloaded objects to the schemes array. Set your profile’s colorScheme to "Cozy Gray Light" or "Cozy Gray Dark".',
+    ],
+    warp: [
+      'Copy both YAML files into ~/.warp/themes/.',
+      'Open Settings → Appearance → Themes to find both Cozy Gray themes.',
+    ],
+    tmux: [
+      'Save both .conf files in your tmux configuration directory.',
+      'Add source-file followed by the full path of one theme to ~/.tmux.conf. Change the path and reload tmux to switch.',
+    ],
+    zellij: [
+      'Save both KDL files in ~/.config/zellij/themes/.',
+      'Set theme in your Zellij config to "cozy-gray-light" or "cozy-gray-dark".',
+    ],
+    starship: [
+      'Merge both palette tables into ~/.config/starship.toml. Keep your existing prompt settings and merge the module colors only once.',
+      'Set palette to "cozy_gray_light" or "cozy_gray_dark".',
+    ],
+    zsh: [
+      'Save both .zsh files in a permanent directory.',
+      'In ~/.zshrc, source one file by its full path. Change the path and start a new shell to switch.',
+    ],
+    eza: [
+      'Keep both YAML files in ~/.config/eza/. Back up your current theme.yml.',
+      'Merge one palette into theme.yml at a time. Run eza to see the active colors.',
     ],
   };
-  return f
-    ? steps[f] || []
-    : [
-        `A native ${platform.name} port is planned. Download the palette reference to use the colors in a custom setup.`,
-        'The palette JSON is a color reference, not an installable native theme.',
-      ];
+  if (!platform.format)
+    return [
+      `A native ${platform.name} port is planned. The JSON contains both palettes for reference only.`,
+    ];
+  const instructions = steps[platform.format] ?? [];
+  if (!instructions.length) return [];
+  return themePackage(platform.format).files.length > 1
+    ? ['Extract the ZIP to a new folder.', ...instructions]
+    : instructions;
 }

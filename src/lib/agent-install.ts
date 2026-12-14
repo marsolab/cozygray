@@ -1,4 +1,4 @@
-import { buildTheme, installSteps, type Mode, type Platform } from '../theme.ts';
+import { buildTheme, installSteps, themePackage, type Mode, type Platform } from '../theme.ts';
 
 export const themeSite = 'https://cozygray.marsolab.com';
 
@@ -14,37 +14,21 @@ export function themeFilePath(platform: Platform, mode: Mode) {
   return `/themes/${format}/${buildTheme(format, mode).filename}`;
 }
 
-export function agentInstallPrompt(platform: Platform, mode: Mode) {
-  const name = `Cozy Gray ${mode === 'dark' ? 'Dark' : 'Light'}`;
-  const guide = `${themeSite}/install/${platformSlug(platform)}.md`;
-  const file = `${themeSite}${themeFilePath(platform, mode)}`;
-  if (!platform.format) {
-    return `Help me explore ${name} for ${platform.name}. A native port is planned, not available. Read ${guide} and the palette reference at ${file}. Explain what is supported and what would be needed to create a native theme. Do not treat the palette JSON as an installable theme or claim it is installed.`;
-  }
-  return `Install ${name} for ${platform.name} in my setup.\n\nRead the installation guide: ${guide}\nDownload the theme file: ${file}\n\nDetect my operating system, exact application, and active configuration path first; ask if the target is ambiguous. Inspect the downloaded file before using it. Back up existing configuration, merge only the necessary theme settings, and preserve unrelated preferences. These are initial theme configurations, not marketplace extensions; verify compatibility with my installed application version. Do not use sudo or overwrite existing settings wholesale.\n\nSuggested steps:\n${installSteps(
-    platform,
-    mode,
-  )
+function setup(platform: Platform) {
+  const bundle = themePackage(platform.format);
+  const steps = installSteps(platform)
     .map((step, index) => `${index + 1}. ${step}`)
-    .join(
-      '\n',
-    )}\n\nIf you have local file access, apply and validate the changes, then tell me what changed, how to activate the theme, and how to undo it. If you cannot access my machine, provide exact steps for me to run and do not claim the installation is complete.`;
+    .join('\n');
+  return `Cozy Gray Light & Dark: ${themeSite}${bundle.path}\n\n${steps}`;
+}
+
+export function agentInstallPrompt(platform: Platform) {
+  const guide = `${themeSite}/install/${platformSlug(platform)}.md`;
+  if (!platform.format)
+    return `Help me explore both Cozy Gray palettes for ${platform.name}. A native port is planned, not available. Read ${guide}. Do not treat the palette JSON as an installable theme or claim it is installed.\n\n${setup(platform)}`;
+  return `Install both Cozy Gray Light and Cozy Gray Dark for ${platform.name} in my setup. Read ${guide}.\n\n${setup(platform)}\n\nIdentify my application version, operating system and configuration path. Back up existing configuration and preserve unrelated settings. Inspect all files before use. Do not use sudo. Keep both appearances available. Follow the system appearance where supported. If only one palette can be active, preserve my current appearance and explain how to switch. Validate the installation and explain how to undo it. If you cannot access my machine, provide manual steps without claiming installation.`;
 }
 
 export function agentInstallGuide(platform: Platform) {
-  return `# Cozy Gray for ${platform.name}\n\n${platform.format ? 'Initial native theme configuration. Target-application validation is still in progress; check compatibility with the installed version.' : 'Planned native port. Downloads are palette references, not installable themes.'}\n\nSource: https://github.com/marsolab/cozygray\n\n${(
-    ['light', 'dark'] as const
-  )
-    .map(
-      (mode) =>
-        `## ${mode === 'dark' ? 'Dark' : 'Light'} appearance\n\nFile: ${themeSite}${themeFilePath(platform, mode)}\n\n${installSteps(
-          platform,
-          mode,
-        )
-          .map((step, index) => `${index + 1}. ${step}`)
-          .join('\n')}`,
-    )
-    .join(
-      '\n\n',
-    )}\n\n## Before making changes\n\nIdentify the exact application, version, operating system, and active configuration path. Preserve a backup and merge theme settings without replacing unrelated preferences. Inspect downloaded contents before use. Do not run arbitrary scripts or use elevated privileges. If local access is unavailable, give manual steps. Report actual validation and explain how to restore the previous theme.\n`;
+  return `# Cozy Gray for ${platform.name}\n\n${setup(platform)}\n\n${platform.format ? 'Install both appearances. Where only one can be active, preserve the current appearance and explain how to switch. Verify compatibility with the installed version.' : 'These are palette references only.'}\n\n## Before making changes\n\nIdentify the exact application, version, operating system and configuration path. Inspect the files and back up existing settings. Preserve unrelated preferences. Do not run arbitrary scripts or use elevated privileges. Report actual validation and explain how to restore the previous theme.\n\nSource: https://github.com/marsolab/cozygray\n`;
 }

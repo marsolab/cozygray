@@ -5,3 +5,7 @@
 /install/*
   X-Robots-Tag: noindex
   Content-Type: text/markdown; charset=utf-8
+
+/downloads/*
+  X-Robots-Tag: noindex
+  Content-Disposition: attachment
