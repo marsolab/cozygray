@@ -93,8 +93,175 @@ export const platforms: Platform[] = [
     group: 'More tools',
     format: 'herdr',
   },
+  {
+    name: 'GitComet',
+    detail: 'Git client · commit graph and diffs',
+    group: 'More tools',
+    format: 'gitcomet',
+  },
   { name: 'OpenCode', detail: 'Terminal coding agent', group: 'More tools', format: 'opencode' },
 ];
+
+// https://docs.gitcomet.dev/themes/custom-themes/
+function gitcometTheme(mode: Mode, name: string) {
+  const p = palettes[mode];
+  const bg = p.background + 'ff';
+  const fg = p.foreground + 'ff';
+  const surface = p.surface + 'ff';
+  const muted = p.muted + 'ff';
+  const border = p.border + 'ff';
+  const selection = p.selection + 'ff';
+  const amber = p.string + 'ff';
+  const coral = p.keyword + 'ff';
+  const rose = p.type + 'ff';
+  const fn = p.function + 'ff';
+  // Keep additions distinct from amber modifications and red deletions.
+  const added = mode === 'dark' ? '#b4d4a1' : '#426336';
+  const status = (color: string) => ({
+    foreground: color + 'ff',
+    background: color + '18',
+    border: color + '80',
+  });
+  const diff = (color: string) => ({
+    foreground: color + 'ff',
+    background: color + '14',
+    word_background: color + '38',
+    focused_background: color + '26',
+  });
+  const colors = {
+    surface: { canvas: bg, chrome: surface, panel: surface, raised: bg, input: bg },
+    foreground: {
+      primary: fg,
+      secondary: muted,
+      disabled: p.muted + '99',
+      placeholder: muted,
+      emphasis: fg,
+    },
+    stroke: { subtle: p.divider + 'ff', default: border, control: muted },
+    interaction: {
+      hover_overlay: p.foreground + '12',
+      pressed_overlay: p.foreground + '1c',
+      hover_background: border,
+      pressed_background: selection,
+      selected_background: selection,
+      selected_foreground: fg,
+      selected_indicator: amber,
+      focus_ring: amber,
+      focus_background: p.string + '29',
+    },
+    accent: { foreground: amber, solid: amber, on_solid: bg, subtle_background: p.string + '18' },
+    status: {
+      info: status(p.type),
+      success: status(added),
+      warning: status(p.string),
+      danger: status(p.error),
+    },
+    editor: {
+      background: bg,
+      foreground: fg,
+      gutter_background: bg,
+      line_number: muted,
+      cursor: amber,
+      selection_background: selection,
+      search_match_background: amber,
+      search_match_foreground: bg,
+      bracket_match_background: p.type + '36',
+      occurrence_highlight_background: p.string + '22',
+      indent_guide: border,
+    },
+    diff: { added: diff(added), removed: diff(p.error), modified: diff(p.string) },
+    tooltip: { background: surface, foreground: fg },
+    scrollbar: {
+      thumb: p.muted + '4d',
+      thumb_hover: p.muted + '70',
+      thumb_pressed: p.muted + '90',
+    },
+    notice: { background: surface, border, foreground: fg, secondary: muted },
+    interstitial: {
+      text: fg,
+      muted,
+      primary: {
+        text: bg,
+        background: amber,
+        background_hover: fn,
+        background_active: coral,
+        border: amber,
+        border_hover: fn,
+        border_active: coral,
+      },
+      secondary: {
+        text: fg,
+        background: surface,
+        background_hover: border,
+        background_active: selection,
+        border: muted,
+        border_hover: fg,
+        border_active: amber,
+      },
+    },
+    shadow: '#000000ff',
+    graph_lane_palette: [amber, rose, added + 'ff', coral, fn, muted],
+  };
+  const syntax = {
+    comment: muted,
+    comment_doc: muted,
+    string: amber,
+    string_escape: coral,
+    string_regex: rose,
+    string_special: amber,
+    keyword: coral,
+    keyword_control: coral,
+    preproc: coral,
+    number: coral,
+    boolean: coral,
+    function: fn,
+    function_method: fn,
+    function_special: fn,
+    constructor: fn,
+    type: rose,
+    type_builtin: rose,
+    type_interface: rose,
+    namespace: rose,
+    variable: fg,
+    variable_parameter: fg,
+    variable_special: coral,
+    variable_builtin: coral,
+    property: fg,
+    label: rose,
+    constant: coral,
+    constant_builtin: coral,
+    operator: coral,
+    punctuation: fg,
+    punctuation_bracket: fg,
+    punctuation_delimiter: fg,
+    punctuation_special: coral,
+    punctuation_list_marker: coral,
+    tag: coral,
+    attribute: rose,
+    markup_heading: fn,
+    markup_link: amber,
+    text_literal: amber,
+    diff_plus: colors.diff.added.foreground,
+    diff_minus: colors.diff.removed.foreground,
+    diff_delta: amber,
+    lifetime: rose,
+  };
+  return {
+    schema_version: 2,
+    name,
+    author: 'Marsolab',
+    themes: [
+      {
+        key: `cozy_gray_${mode}`,
+        name,
+        appearance: mode,
+        colors,
+        syntax,
+        radii: { panel: 12, pill: 999, row: 8 },
+      },
+    ],
+  };
+}
 
 function opencodeTheme() {
   const modePalette = (mode: Mode) => {
@@ -449,6 +616,7 @@ opacity = 1.0
       },
     })}`;
   }
+  if (format === 'gitcomet') content = JSON.stringify(gitcometTheme(mode, name), null, 2);
   if (format === 'herdr') {
     const herdrColors = {
       background: p.background,
@@ -713,6 +881,11 @@ export function installSteps(platform: Platform, mode: Mode) {
   const f = platform.format;
   const n = `cozy-gray-${mode}`;
   const steps: Record<string, string[]> = {
+    gitcomet: [
+      'In GitComet, go to Settings → Appearance → Open custom theme folder.',
+      `Save ${n}.json in that folder. To use both appearances, save both files there.`,
+      `Restart GitComet and select Cozy Gray ${mode === 'dark' ? 'Dark' : 'Light'} in Settings → Appearance.`,
+    ],
     herdr: [
       `Save the JSON file to ~/.config/herdr-app/themes/${n}.json.`,
       `In Herdr, choose Cozy Gray ${mode === 'dark' ? 'Dark' : 'Light'} from the theme picker. Import both files to use both appearances.`,
