@@ -16,7 +16,7 @@ Back up your existing configuration before applying a theme. The website also of
 
 - **Editors:** VS Code and derivatives, Zed, Neovim, Vim, and Helix.
 - **Terminals:** Ghostty, Rex, Otty, iTerm2, Windows Terminal, Warp, WezTerm, and Alacritty.
-- **Other tools:** tmux, Zellij, Starship, Zsh, eza, Obsidian (CSS snippet), OpenAI Codex Desktop, Herdr, and OpenCode.
+- **Other tools:** tmux, Zellij, Starship, Zsh, eza, Obsidian (CSS snippet), OpenAI Codex Desktop, Herdr, GitComet, and OpenCode.
 
 JetBrains, Xcode, Emacs, Moshi, bat, and Home Assistant are marked **Planned** in the catalog. Their downloads are palette references, not installable themes. Available exports may require manual configuration; see each app's installation guide on the website.
 
@@ -42,6 +42,12 @@ Download both Rex theme files, then import each in **Settings → Themes → Imp
 Download the `.ottytheme` file, then open **Settings → Appearance → Themes → Import Theme**, choose the **Otty** format, and select the file.
 
 For automatic switching, import both appearances, set the main theme to **Cozy Gray Light**, enable **Use separated theme for dark mode**, and set **Dark Theme** to **Cozy Gray Dark**.
+
+### GitComet
+
+In GitComet, open **Settings → Appearance → Open custom theme folder**. Save `cozy-gray-light.json`, `cozy-gray-dark.json`, or both in that folder. Restart GitComet and choose **Cozy Gray Light** or **Cozy Gray Dark** in **Settings → Appearance**.
+
+Each [GitComet theme bundle](https://docs.gitcomet.dev/themes/custom-themes/) uses schema version 2 and includes syntax highlighting, commit graph colors, and diff colors for additions, deletions, and modifications.
 
 ### OpenAI Codex Desktop
 

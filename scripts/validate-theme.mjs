@@ -39,6 +39,33 @@ for (const [mode, palette] of Object.entries(palettes)) {
     }
     if (platform.format === 'vscode')
       assert.equal(JSON.parse(file.content).colors['editor.background'], palette.background);
+    if (platform.format === 'gitcomet') {
+      const bundle = JSON.parse(file.content);
+      assert.equal(bundle.schema_version, 2);
+      assert.equal(bundle.name, file.name);
+      assert.equal(bundle.themes.length, 1);
+      const [theme] = bundle.themes;
+      assert.equal(theme.key, `cozy_gray_${mode}`);
+      assert.equal(theme.appearance, mode);
+      assert.equal(theme.name, file.name);
+      for (const radius of ['panel', 'pill', 'row']) assert.ok(theme.radii[radius] > 0);
+      const { colors, syntax } = theme;
+      assert.equal(colors.surface.canvas, palette.background + 'ff');
+      assert.equal(colors.editor.foreground, palette.foreground + 'ff');
+      assert.equal(syntax.keyword, palette.keyword + 'ff');
+      assert.equal(syntax.string, palette.string + 'ff');
+      assert.ok(colors.graph_lane_palette.length >= 4);
+      assert.equal(syntax.diff_plus, colors.diff.added.foreground);
+      assert.equal(syntax.diff_minus, colors.diff.removed.foreground);
+      assert.equal(syntax.diff_delta, colors.diff.modified.foreground);
+      assert.equal(new Set([syntax.diff_plus, syntax.diff_minus, syntax.diff_delta]).size, 3);
+      const checkColors = (value) => {
+        if (typeof value === 'string') assert.match(value, /^#[0-9a-f]{8}$/i);
+        else Object.values(value).forEach(checkColors);
+      };
+      checkColors(colors);
+      checkColors(syntax);
+    }
     if (platform.format === 'herdr') {
       const herdr = JSON.parse(file.content);
       assert.equal(herdr.background, palette.background);
